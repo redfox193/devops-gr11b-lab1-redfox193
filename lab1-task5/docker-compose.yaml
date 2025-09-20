@@ -1,0 +1,39 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+
+  initdb:
+    image: liquibase/liquibase
+    depends_on:
+      - db
+    volumes:
+      - ./liquibase/changelog.xml:/liquibase/changelog.xml
+      - ./liquibase/migrations:/liquibase/migrations
+      - ./liquibase/liquibase.properties:/liquibase/liquibase.properties
+    entrypoint: ["liquibase", "--defaultsFile=/liquibase/liquibase.properties", "update"]
+
+
+  api:
+    build: api
+    depends_on:
+      initdb:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+    ports:
+      - "8000:8000"
+
+
+volumes:
+  pgdata:
